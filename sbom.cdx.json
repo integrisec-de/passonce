@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:2b9d4c17-6e08-4f3a-9c21-7d5e8a0f4b62",
-  "version": 2,
+  "serialNumber": "urn:uuid:5badaecd-558a-4675-9c51-fec4495a9582",
+  "version": 4,
   "metadata": {
-    "timestamp": "2026-09-12T00:00:00Z",
+    "timestamp": "2026-12-22T00:00:00Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -12,9 +12,9 @@
     ],
     "component": {
       "type": "application",
-      "bom-ref": "passonce-selfhost@1.0.1",
+      "bom-ref": "passonce-selfhost@1.0.2",
       "name": "PassOnce",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Self-hosted Zero-Knowledge One-Time-Secret-Sharing (Node mit eingebautem SQLite, keine npm-Abhaengigkeiten)",
       "licenses": [
         {
@@ -55,12 +55,23 @@
       "components": [
         {
           "type": "file",
+          "bom-ref": "file:.dockerignore",
+          "name": ".dockerignore",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "2a84a96966d22730620782d5b3c9b9a309a09754d73848692ba19d9a6f2f1109"
+            }
+          ]
+        },
+        {
+          "type": "file",
           "bom-ref": "file:.env.example",
           "name": ".env.example",
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "1a1b7bfa4cd8249f6dc29c35017d6fdc18b019ad699c7448250cb2defab99be1"
+              "content": "f14a5f3ab0216480cafbe4557389efe1b8dc4e7da335d01781e62c2eb7bd46bf"
             }
           ]
         },
@@ -121,6 +132,17 @@
         },
         {
           "type": "file",
+          "bom-ref": "file:LICENSE",
+          "name": "LICENSE",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+            }
+          ]
+        },
+        {
+          "type": "file",
           "bom-ref": "file:NOTICE",
           "name": "NOTICE",
           "hashes": [
@@ -137,7 +159,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "0f112dd663d11584fdc5c2d61383c1d2fc0b4e7028a6f9b16ab8f8dd133b3637"
+              "content": "0231475e4774f7284a3e730afbf7092d924986ce79b3310e719636e0bec9151b"
             }
           ]
         },
@@ -159,7 +181,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "268a50d96e198adc6bdcd4b86e688b26c3e0405f407171cf2dd2e4fbaa37ed8c"
+              "content": "c597d3b3485a5e0177dd0f966e55249fee54e933d12fdaf325a0b1f09d5562ca"
             }
           ]
         },
@@ -170,7 +192,18 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "2efdc6b98f2bcd0755bd31c539221e3aae483d0daddab0c22a5874062c5640d1"
+              "content": "d38db6f8c492e8a7b9fad84121a5bf9a338dcf54acdcba19814e8d5b36da986a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:public/create.js",
+          "name": "public/create.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "425519b261918967867828dd908394266f44a60afd115293a29a6e2d1d7899d7"
             }
           ]
         },
@@ -181,7 +214,18 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "928634fce7792bb2a76df5ed0549c1a865e6256821913518573d6700cd6b11d3"
+              "content": "ec59fcc93df4f4678deb30cc1fc86749b857fefed10446e1e2552ff7f9def703"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:public/reveal.js",
+          "name": "public/reveal.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "d4b21e27b07d68ee01069c5a1929a9e073883885d52feee088849c3994d61f80"
             }
           ]
         },
@@ -192,7 +236,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "1efc77204ffd8fb38049a02eb9a5e3fa2a06840bfe5b3569bb5f026c8a4f3fed"
+              "content": "b0c2ea6500d26b818edad91f94c6ff6aa0c9f85ceb6fbde73de296c96f471670"
             }
           ]
         },
@@ -236,7 +280,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "3523a42b674bee5a17cfbdd130c4f30f993227de85b6215139ff424dec5b615e"
+              "content": "873f4f9397d1e4206e9476a83cbeba3908988286f0dd27d37604a355864746ec"
             }
           ]
         },
@@ -247,9 +291,30 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "631516aecf4590ebb0e554ad7076f957281eada2e3b56df2a97ff7c941a88ee2"
+              "content": "fae11a2d5c421f417996e24467b216a288f1084a9a72fd429869082f2a2f5c08"
             }
           ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:test/server.test.js",
+          "name": "test/server.test.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "0c7002ce7a212912cd732481b2591be795ad11ffea95a64f7e536ecbbfc80d63"
+            }
+          ]
+        }
+      ]
+    },
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "syft",
+          "version": "1.38.0",
+          "description": "Automatische Pruefung des Repo-Inhalts am 04.12.2026, Ergebnis abgeglichen mit der manuellen Inventur"
         }
       ]
     }
@@ -337,7 +402,7 @@
   ],
   "dependencies": [
     {
-      "ref": "passonce-selfhost@1.0.1",
+      "ref": "passonce-selfhost@1.0.2",
       "dependsOn": [
         "nodejs",
         "node-24-alpine",

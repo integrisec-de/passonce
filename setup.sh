@@ -114,8 +114,15 @@ if [ "$MODE" = "docker" ]; then
   elif command -v docker-compose >/dev/null 2>&1; then DC="docker-compose"
   else die "Docker Compose nicht gefunden. Docker installieren oder mit --node fortfahren."; fi
 
-  info "Baue & starte: $DC up -d --build"
-  $DC up -d --build
+  # "up --build" allein nimmt vorhandene Basis-Images weiter, auch veraltete.
+  info "Hole aktuelle Basis-Images (Node, Caddy) und baue"
+  $DC pull caddy || warn "Caddy-Image nicht aktualisiert, vorhandenes wird verwendet."
+  if ! $DC build --pull; then
+    warn "Bauen mit aktuellem Node-Image fehlgeschlagen, versuche es mit dem vorhandenen."
+    $DC build
+  fi
+  info "Starte: $DC up -d"
+  $DC up -d
   echo; ok "PassOnce läuft."
   case "${SITE_ADDRESS:-}" in
     :80|"")  info "Erreichbar unter ${B}http://<dieser-host>${N}  ${Y}(ohne TLS — nur Test!)${N}";;

@@ -115,6 +115,13 @@ node server.js
 `server.js` bringt alles mit (Statik + API + SQLite). Für Produktion einen
 Reverse-Proxy mit TLS davorstellen (Caddy, nginx, Traefik …).
 
+> **Der Proxy muss `X-Forwarded-For` selbst setzen,** sonst lässt sich das
+> Anfragen-Limit mit einem gefälschten Header umgehen. Caddy macht das von
+> selbst, nginx braucht
+> `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. Stehen
+> mehrere eigene Proxys hintereinander, `TRUSTED_PROXY_HOPS` auf deren Anzahl
+> setzen. Port 8080 darf von außen nicht direkt erreichbar sein.
+
 **Zum `--experimental-sqlite`-Flag:** Ab **Node 22.13** wird es nicht mehr
 gebraucht — `node:sqlite` ist seitdem ohne Flag verfügbar (weiterhin als
 experimentell markiert). Nur auf Node 22.5 bis 22.12 muss `node
@@ -174,6 +181,7 @@ Die Defaults unterscheiden sich teilweise zwischen den beiden Betriebsarten:
 | `DEFAULT_TTL` | `86400` | `86400` | Lebensdauer, wenn die Anfrage kein `ttl` enthält (1 Tag) |
 | `MAX_TTL` | `604800` | `604800` | **größte** Lebensdauer in Sekunden (7 Tage). Größere Werte werden stillschweigend gekappt. |
 | `RATE_LIMIT_PER_MIN` | `60` | `60` | Anfragen pro IP/Minute auf `/api/*`; darüber HTTP 429 |
+| `TRUSTED_PROXY_HOPS` | `1` | `1` | Zahl der eigenen Reverse-Proxys vor der App. Danach richtet sich, welcher Eintrag aus `X-Forwarded-For` für das Anfragen-Limit zählt. `0` ignoriert den Header (kein Proxy davor). |
 | `ALLOW_SERVER_ENCRYPT` | `false` | `false` | Server-Encrypt-API aktivieren (s. u.) |
 | `API_TOKEN` | – | – | Token für die Server-Encrypt-API — siehe Hinweis unten zum Umgang damit |
 | `BASE_URL` | – | – | Basis-URL für von der API zurückgegebene Links. **Pflicht, sobald `ALLOW_SERVER_ENCRYPT=true`** — sonst verweigert der Dienst den Start. |
@@ -300,8 +308,15 @@ Abruf erlischt.
 ```bash
 cd /pfad/zu/passonce
 git pull
-docker compose up -d --build      # Node-Setup: Dienst neu starten
+docker compose pull caddy         # aktuelles Caddy
+docker compose build --pull       # aktuelles Node
+docker compose up -d              # Node-Setup: nur Dienst neu starten
 ```
+
+> **`docker compose up -d --build` reicht nicht:** Der Befehl baut auf den
+> bereits vorhandenen Node- und Caddy-Images auf und holt keine
+> Sicherheitsupdates. Führen Sie die drei Befehle oben auch ohne neue
+> PassOnce-Version regelmäßig aus.
 
 **Über ein Archiv installiert** (kein Git-Repo vorhanden — `git pull` schlägt
 hier fehl): neues Archiv daneben entpacken und nur den Programmstand ersetzen.
@@ -313,7 +328,9 @@ tar -xzf passonce-neu.tar.gz                  # entpackt nach passonce-main/
 
 cp -r passonce-main/. passonce/               # Programmdateien ueberschreiben
 cd passonce
-docker compose up -d --build                  # Node-Setup: Dienst neu starten
+docker compose pull caddy                     # aktuelles Caddy
+docker compose build --pull                   # aktuelles Node
+docker compose up -d                          # Node-Setup: nur Dienst neu starten
 ```
 
 > **Diese beiden dürfen beim Update nicht überschrieben werden:**
@@ -366,7 +383,9 @@ docker compose down -v   # entfernt Container UND Volumes (inkl. aller Geheimnis
    Ciphertext unter `SHA-256(id)`. Link: `…/s/#<id>.<K>`.
 2. **Abrufen:** Anzeige-Seite liest `id` + `K` aus dem Fragment, holt die Metadaten
    (kein Burn), und erst per Klick den Ciphertext — der dabei **atomar gelöscht**
-   wird (`DELETE … RETURNING`). Entschlüsselung im Browser.
+   wird (`DELETE … RETURNING`). Der Platz in der Datenbank wird dabei
+   überschrieben und das WAL geleert. Backups und Snapshots des Datenträgers
+   kann PassOnce nicht bereinigen. Entschlüsselung im Browser.
 3. **Ablauf:** Jedes Geheimnis hat ein TTL; der Server prunt abgelaufene Einträge
    periodisch. Abgelaufenes wird nie ausgeliefert.
 

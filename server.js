@@ -36,6 +36,10 @@ function resolveTtl(raw) {
   return { effective, adjusted: !missing && effective !== requested, requested };
 }
 const RATE_LIMIT = parseInt(process.env.RATE_LIMIT_PER_MIN || '60', 10);
+// Zahl der eigenen Reverse-Proxys vor der App. Jeder Proxy haengt die Adresse
+// seines Gegenuebers rechts an X-Forwarded-For an; alles weiter links stammt
+// vom Aufrufer und ist frei waehlbar. 0 = Header ignorieren (kein Proxy davor).
+const TRUSTED_PROXY_HOPS = Math.max(0, parseInt(process.env.TRUSTED_PROXY_HOPS || '1', 10) || 0);
 const ALLOW_SERVER_ENCRYPT = /^(1|true|yes)$/i.test(process.env.ALLOW_SERVER_ENCRYPT || '');
 const API_TOKEN = process.env.API_TOKEN || '';
 const BASE_URL = (process.env.BASE_URL || '').replace(/\/+$/, '');
@@ -57,7 +61,11 @@ if (ALLOW_SERVER_ENCRYPT && !BASE_URL) {
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA journal_mode = WAL;');
+// Geloeschte Eintraege mit Nullen ueberschreiben, statt nur den Platz freizugeben.
+db.exec('PRAGMA secure_delete = ON;');
 db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
+
+const nowSec = () => Math.floor(Date.now() / 1000);
 
 const qInsert = db.prepare(
   `INSERT INTO secrets (id_hash, ciphertext, iv, salt, verifier, needs_passphrase, expires_at, created_at)
@@ -71,11 +79,30 @@ const qBurn = db.prepare(
 const qExists = db.prepare('SELECT 1 AS ok FROM secrets WHERE id_hash = ? AND expires_at > ?');
 const qPrune = db.prepare('DELETE FROM secrets WHERE expires_at < ?');
 
+// Das WAL enthaelt nach einem Loeschen noch den frueheren Seiteninhalt. Erst
+// Checkpoint + Kuerzen auf 0 Byte entfernt den Ciphertext auch dort.
+function wipeWal() {
+  try {
+    const r = db.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get();
+    if (r && r.busy) console.error('WARNUNG: WAL nicht geleert (Datenbank belegt), naechster Versuch folgt.');
+  } catch (e) { console.error('WARNUNG: WAL nicht geleert:', e.message); }
+}
+
+function prune() {
+  try { qPrune.run(nowSec()); } catch (e) { console.error('WARNUNG: Aufraeumen fehlgeschlagen:', e.message); }
+  wipeWal();
+}
+
+// Beim Start: Abgelaufenes loeschen und die Datei neu schreiben. Das entfernt
+// auch Reste, die Versionen bis 1.0.1 nach dem Abruf hinterlassen haben.
+prune();
+try { db.exec('VACUUM;'); } catch (e) { console.error('WARNUNG: VACUUM fehlgeschlagen:', e.message); }
+wipeWal();
+
 // periodisches Aufraeumen (alle 10 Min)
-setInterval(() => { try { qPrune.run(nowSec()); } catch (_) {} }, 10 * 60 * 1000).unref();
+setInterval(prune, 10 * 60 * 1000).unref();
 
 // ── Helfer ─────────────────────────────────────────────────────────────────
-const nowSec = () => Math.floor(Date.now() / 1000);
 const sha256Hex = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const B64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 const isB64 = (s, maxLen) => typeof s === 'string' && s.length > 0 && s.length <= maxLen && B64_RE.test(s);
@@ -86,25 +113,31 @@ function send(res, status, obj) {
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
     'referrer-policy': 'no-referrer',
+    'x-content-type-options': 'nosniff',
   });
   res.end(JSON.stringify(obj));
 }
 
 function readJson(req, limit) {
   return new Promise((resolve, reject) => {
-    let data = '', len = 0;
+    // Erst am Ende dekodieren: Ein Umlaut kann auf zwei Pakete verteilt sein.
+    const chunks = [];
+    let len = 0;
     req.on('data', (c) => {
       len += c.length;
       if (len > limit) { reject(new Error('too-large')); req.destroy(); }
-      else data += c;
+      else chunks.push(c);
     });
-    req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch (_) { reject(new Error('bad-json')); } });
+    req.on('end', () => { const data = Buffer.concat(chunks).toString('utf8'); try { resolve(data ? JSON.parse(data) : {}); } catch (_) { reject(new Error('bad-json')); } });
     req.on('error', reject);
   });
 }
 
-const clientIp = (req) =>
-  (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
+function clientIp(req) {
+  const xff = (req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const fromProxy = TRUSTED_PROXY_HOPS > 0 ? xff[xff.length - TRUSTED_PROXY_HOPS] : undefined;
+  return fromProxy || req.socket.remoteAddress || 'unknown';
+}
 
 // einfacher Per-IP-Zaehler pro Minute
 const hits = new Map();
@@ -154,7 +187,10 @@ function revealSecret(res, id, body) {
   const now = nowSec();
   const idHash = sha256Hex(id);
   const row = qBurn.get(idHash, now, verifier);
-  if (row) return send(res, 200, { ciphertext: row.ciphertext, iv: row.iv });
+  if (row) {
+    wipeWal();
+    return send(res, 200, { ciphertext: row.ciphertext, iv: row.iv });
+  }
   const still = qExists.get(idHash, now);
   return still ? send(res, 403, { error: 'wrong-passphrase' }) : send(res, 404, { error: 'not-found' });
 }
@@ -200,7 +236,7 @@ const MIME = {
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
   '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
 };
-const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
   + "img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; "
   + "base-uri 'self'; form-action 'self'; object-src 'none'";
 const SECURITY_HEADERS = {
@@ -208,6 +244,9 @@ const SECURITY_HEADERS = {
   'x-frame-options': 'DENY',
   'referrer-policy': 'no-referrer',
   'content-security-policy': CSP,
+  'permissions-policy': 'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()',
+  'cross-origin-opener-policy': 'same-origin',
+  'cross-origin-resource-policy': 'same-origin',
 };
 
 function serveStatic(req, res, urlPath) {

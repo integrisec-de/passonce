@@ -1,0 +1,27 @@
+# Konfiguration mit API_TOKEN: kommt per Umgebungsvariable, gehoert nie ins Image
+.env
+.env.*
+
+# Laufzeitdaten
+data/
+data.bak/
+*.db
+*.db-shm
+*.db-wal
+
+# Fuer den Betrieb im Container nicht noetig
+.git/
+.github/
+.gitattributes
+.gitignore
+.dockerignore
+assets/
+test/
+node_modules/
+docker-compose*.yml
+Caddyfile
+Dockerfile
+setup.sh
+README.md
+SECURITY.md
+sbom.cdx.json
