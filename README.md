@@ -284,7 +284,8 @@ Der zurückgegebene Link funktioniert mit derselben Anzeige-Seite und wird beim
 > Aufrufer bestimmt. Der Dienst **verweigert deshalb den Start**, wenn
 > `ALLOW_SERVER_ENCRYPT=true` gesetzt ist und `BASE_URL` fehlt — sichtbares
 > Scheitern statt stillschweigend falscher Links. `./setup.sh --server-encrypt`
-> trägt den Wert automatisch ein.
+> leitet den Wert aus der Domain ab. Ohne Domain (`--domain :80`) fragt es nach
+> der Adresse, ohne Rückfragen (`-y`) ist `--base-url` nötig.
 
 ---
 

@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
   "serialNumber": "urn:uuid:5badaecd-558a-4675-9c51-fec4495a9582",
-  "version": 4,
+  "version": 5,
   "metadata": {
     "timestamp": "2026-12-22T00:00:00Z",
     "lifecycles": [
@@ -12,9 +12,9 @@
     ],
     "component": {
       "type": "application",
-      "bom-ref": "passonce-selfhost@1.0.2",
+      "bom-ref": "passonce-selfhost@1.0.3",
       "name": "PassOnce",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "description": "Self-hosted Zero-Knowledge One-Time-Secret-Sharing (Node mit eingebautem SQLite, keine npm-Abhaengigkeiten)",
       "licenses": [
         {
@@ -159,7 +159,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "0231475e4774f7284a3e730afbf7092d924986ce79b3310e719636e0bec9151b"
+              "content": "5e91d564e33c0128a74ee99dba10109fa0a010c7211b174187521121ecddf63a"
             }
           ]
         },
@@ -192,7 +192,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "d38db6f8c492e8a7b9fad84121a5bf9a338dcf54acdcba19814e8d5b36da986a"
+              "content": "1ab7ba3a884a11cb455991fc2b02467027a38319946f81fa910205b150faf854"
             }
           ]
         },
@@ -291,7 +291,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "fae11a2d5c421f417996e24467b216a288f1084a9a72fd429869082f2a2f5c08"
+              "content": "6da24873ea1adfa0ca27a993054e38b03458922b031341b11b20a4111d0c7275"
             }
           ]
         },
@@ -303,6 +303,17 @@
             {
               "alg": "SHA-256",
               "content": "0c7002ce7a212912cd732481b2591be795ad11ffea95a64f7e536ecbbfc80d63"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:test/setup.test.js",
+          "name": "test/setup.test.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a6056ca919a7497e0f5af954298db5fb11780eb982c83b52972110b2277a698f"
             }
           ]
         }
@@ -402,7 +413,7 @@
   ],
   "dependencies": [
     {
-      "ref": "passonce-selfhost@1.0.2",
+      "ref": "passonce-selfhost@1.0.3",
       "dependsOn": [
         "nodejs",
         "node-24-alpine",
